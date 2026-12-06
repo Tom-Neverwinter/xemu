@@ -16,6 +16,7 @@
  * any well-formed answer as OK.
  */
 #include "qemu/osdep.h"
+#include "qemu/timer.h"
 #include "chihiro-deckreader.h"
 #include "chihiro-jvs.h"
 #include "chihiro-log.h"

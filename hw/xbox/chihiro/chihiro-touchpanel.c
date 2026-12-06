@@ -22,6 +22,7 @@
  * 0xFFF - Y); byte 7 the pressure.
  */
 #include "qemu/osdep.h"
+#include "qemu/timer.h"
 #include "chihiro-touchpanel.h"
 #include "chihiro-log.h"
 
