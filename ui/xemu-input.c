@@ -258,6 +258,19 @@ int *g_chihiro_gundam_map[13] = {
     &g_config.chihiro.jvs.gundam.pedal,
 };
 
+/* Quest of D, in the order of its INPUT TEST. */
+int *g_chihiro_qod_map[9] = {
+    &g_config.chihiro.jvs.qod.stick_up,
+    &g_config.chihiro.jvs.qod.stick_down,
+    &g_config.chihiro.jvs.qod.stick_left,
+    &g_config.chihiro.jvs.qod.stick_right,
+    &g_config.chihiro.jvs.qod.attack,
+    &g_config.chihiro.jvs.qod.guard_slide,
+    &g_config.chihiro.jvs.qod.view_change,
+    &g_config.chihiro.jvs.qod.use,
+    &g_config.chihiro.jvs.qod.start,
+};
+
 /* Player 2: start and coin only. */
 static int *g_chihiro_p2_universal_map[2] = {
     &g_config.chihiro.jvs_p2.start,
@@ -301,6 +314,7 @@ bool xemu_input_chihiro_key_bound(int scancode)
         { g_chihiro_wmmt2_map, ARRAY_SIZE(g_chihiro_wmmt2_map) },
         { g_chihiro_ok_map, ARRAY_SIZE(g_chihiro_ok_map) },
         { g_chihiro_gundam_map, ARRAY_SIZE(g_chihiro_gundam_map) },
+        { g_chihiro_qod_map, ARRAY_SIZE(g_chihiro_qod_map) },
         { g_chihiro_p2_universal_map, ARRAY_SIZE(g_chihiro_p2_universal_map) },
         { g_chihiro_p2_hotd3_map, ARRAY_SIZE(g_chihiro_p2_hotd3_map) },
         { g_chihiro_p2_vc3_map, ARRAY_SIZE(g_chihiro_p2_vc3_map) },
@@ -1483,6 +1497,31 @@ static void xemu_input_update_jvs(void)
     }
 
     /* Gundam's STICK R lives on the second player's switch byte 0. */
+    if (profile == CONFIG_CHIHIRO_JVS_PROFILE_QOD) {
+        /* project_d.xbe FUN_0008a370: player 1's START and SERVICE are its
+         * own byte 0, but its game buttons are wired to player 2's byte 0:
+         * GUARD/SLIDE 0x20, ATTACK 0x10, VIEW CHANGE 0x08, USE 0x01. Player
+         * 1's other bits are the deck door, IC inlet and card dispenser. The
+         * stick is analog 0 (X, right high) and 1 (Y, up high), centre
+         * 0x8000 (FUN_0008acb0). */
+        int *const *m = g_chihiro_qod_map;
+        static const uint8_t bits[4] = { 0x10, 0x20, 0x08, 0x01 };
+        uint8_t p2 = 0;
+
+        for (int i = 0; i < 4; i++) {
+            if (chihiro_check_input(*m[4 + i], kbd, mouseBtn))
+                p2 |= bits[i];
+        }
+        jvs->player_switches[1][0] |= p2;
+        if (chihiro_check_input(*m[8], kbd, mouseBtn))
+            jvs->player_switches[0][0] |= 0x80;
+        float x = chihiro_input_travel(*m[3], kbd, mouseBtn) -
+                  chihiro_input_travel(*m[2], kbd, mouseBtn);
+        float y = chihiro_input_travel(*m[0], kbd, mouseBtn) -
+                  chihiro_input_travel(*m[1], kbd, mouseBtn);
+        jvs->analog[0] = (uint16_t)(0x8000 + (int)(x * 32767.0f));
+        jvs->analog[1] = (uint16_t)(0x8000 + (int)(y * 32767.0f));
+    }
     if (profile == CONFIG_CHIHIRO_JVS_PROFILE_GUNDAM) {
         jvs->player_switches[1][0] |=
             gundam_stick(&g_chihiro_gundam_map[6], kbd, mouseBtn);

@@ -1351,6 +1351,16 @@ void MainMenuChihiroView::DrawGameTab()
                                  row++, m_rebinding, 0);
             break;
         }
+        case CONFIG_CHIHIRO_JVS_PROFILE_QOD: {
+            static const char *labels[] = {
+                "Stick Up", "Stick Down", "Stick Left", "Stick Right",
+                "Attack", "Guard/Slide", "View Change", "Use", "Start"
+            };
+            for (int i = 0; i < 9; i++)
+                ChihiroRebindRow(labels[i], g_chihiro_qod_map[i],
+                                 row++, m_rebinding, 0);
+            break;
+        }
         }
         ImGui::EndTable();
     }
@@ -1434,6 +1444,17 @@ void MainMenuChihiroView::DrawGameTab()
             g_config.chihiro.jvs.gundam.r_trigger = 229;
             g_config.chihiro.jvs.gundam.r_button = 228;
             g_config.chihiro.jvs.gundam.pedal = 44;
+            break;
+        case CONFIG_CHIHIRO_JVS_PROFILE_QOD:
+            g_config.chihiro.jvs.qod.stick_up = 3003;
+            g_config.chihiro.jvs.qod.stick_down = 3004;
+            g_config.chihiro.jvs.qod.stick_left = 3001;
+            g_config.chihiro.jvs.qod.stick_right = 3002;
+            g_config.chihiro.jvs.qod.attack = 2001;
+            g_config.chihiro.jvs.qod.guard_slide = 2011;
+            g_config.chihiro.jvs.qod.view_change = 2004;
+            g_config.chihiro.jvs.qod.use = 2003;
+            g_config.chihiro.jvs.qod.start = 2007;
             break;
         }
         xemu_settings_save();

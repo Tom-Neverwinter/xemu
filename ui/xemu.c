@@ -919,6 +919,7 @@ static const char *const chihiro_game_titles[] = {
     [CONFIG_CHIHIRO_JVS_PROFILE_OK] = "Ollie King",
     [CONFIG_CHIHIRO_JVS_PROFILE_WMMT2] = "Wangan Midnight Maximum Tune 1 / 2",
     [CONFIG_CHIHIRO_JVS_PROFILE_GUNDAM] = "Gundam Battle Operating Simulator",
+    [CONFIG_CHIHIRO_JVS_PROFILE_QOD] = "Quest of D",
 };
 
 /* The settings picker builds its list from this table, so every profile of

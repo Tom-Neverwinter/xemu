@@ -457,7 +457,7 @@ chihiro:
     # the cabinet table does not know.
     profile:
       type: enum
-      values: [hotd3, vc3, gs, ctx, or2, ok, wmmt2, gundam]
+      values: [hotd3, vc3, gs, ctx, or2, ok, wmmt2, gundam, qod]
       default: hotd3
     # Pointer: "mouse" = system cursor, "" = none, else the identity of a
     # pointer device (chihiro.settings.pointer_devices)
@@ -663,6 +663,37 @@ chihiro:
       pedal:
         type: integer
         default: 44
+    # Quest of D, named as its INPUT TEST names them. Defaults are a gamepad
+    # on port 1 (SDL layout): left stick, A attack, RB guard/slide, Y view
+    # change, X use, Start start.
+    qod:
+      stick_up:
+        type: integer
+        default: 3003
+      stick_down:
+        type: integer
+        default: 3004
+      stick_left:
+        type: integer
+        default: 3001
+      stick_right:
+        type: integer
+        default: 3002
+      attack:
+        type: integer
+        default: 2001
+      guard_slide:
+        type: integer
+        default: 2011
+      view_change:
+        type: integer
+        default: 2004
+      use:
+        type: integer
+        default: 2003
+      start:
+        type: integer
+        default: 2007
       # Deprecated: read once into jvs.card_in
       card:
         type: integer
