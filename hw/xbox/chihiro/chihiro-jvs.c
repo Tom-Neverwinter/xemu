@@ -286,6 +286,10 @@ static int jvs_handle_command(ChihiroJVSState *s,
         if (banks >= 1 && cmd_len >= 3 && cmd[2] != chihiro_jvs_gpo0) {
             CHIHIRO_LOGF(CARD, "JVS output bank 0: %02X\n", cmd[2]);
             chihiro_jvs_gpo0 = cmd[2];
+            /* A motor pulse can be shorter than the gap between switch
+             * reads: let the dispenser see every edge as it is written. */
+            if (chihiro_deckreader_enabled)
+                dispenser_switches(chihiro_jvs_gpo0);
         }
         /* Bank 0 bit 7 is the steering motor relay in a Maximum Tune cabinet
          * (V322.xbe builds the byte at 0x000558C0). The board has to see it:
