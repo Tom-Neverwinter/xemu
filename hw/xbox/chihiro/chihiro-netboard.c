@@ -905,6 +905,36 @@ static void nb_write(void *opaque, uint64_t pa, int size, uint32_t val)
 
 /* ── The wire ────────────────────────────────────────────────────────── */
 
+/* One line per IPv4 or ARP frame, for following the game's connections. */
+static void nb_log_frame(const char *dir, const uint8_t *f, size_t len)
+{
+    if (!(chihiro_log_mask & CHIHIRO_LOG_NET) || len < 14) {
+        return;
+    }
+    unsigned type = (f[12] << 8) | f[13];
+    if (type == 0x0806 && len >= 42) {
+        CHIHIRO_LOGF(NET, "netboard %s ARP op %u %u.%u.%u.%u asks %u.%u.%u.%u\n",
+                     dir, f[21], f[28], f[29], f[30], f[31],
+                     f[38], f[39], f[40], f[41]);
+        return;
+    }
+    if (type != 0x0800 || len < 34) {
+        return;
+    }
+    const uint8_t *ip = f + 14, *l4 = ip + (ip[0] & 15) * 4;
+    unsigned sp = 0, dp = 0, flags = 0;
+    if ((ip[9] == 6 || ip[9] == 17) && l4 + 14 <= f + len) {
+        sp = (l4[0] << 8) | l4[1];
+        dp = (l4[2] << 8) | l4[3];
+        flags = ip[9] == 6 ? l4[13] : 0;
+    }
+    CHIHIRO_LOGF(NET, "netboard %s %s %u.%u.%u.%u:%u -> %u.%u.%u.%u:%u "
+                 "flags %02X len %zu\n", dir,
+                 ip[9] == 6 ? "TCP" : ip[9] == 17 ? "UDP" : "IP",
+                 ip[12], ip[13], ip[14], ip[15], sp,
+                 ip[16], ip[17], ip[18], ip[19], dp, flags, len);
+}
+
 static void nb_tx_bh(void *opaque)
 {
     for (;;) {
@@ -916,6 +946,7 @@ static void nb_tx_bh(void *opaque)
         memcpy(frame, nb.tx_ring[slot].data, len);
         nb.tx_tail++;
         qemu_mutex_unlock(&nb.lock);
+        nb_log_frame("out", frame, len);
         if (nb.nic)
             qemu_send_packet(qemu_get_queue(nb.nic), frame, len);
     }
@@ -967,6 +998,7 @@ static ssize_t nb_receive(NetClientState *nc, const uint8_t *buf, size_t size)
     if (size < 14) {
         return size;
     }
+    nb_log_frame("in", buf, size);
     /* Another cabinet is calling: a real board is always listening, so this
      * is a solicitation like any other. */
     nb_wake_board();
