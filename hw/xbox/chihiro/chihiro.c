@@ -877,9 +877,12 @@ void chihiro_crp1231_card_key(void)
  * lock, when the drawer's spring pushes it out; a card no game waits for
  * springs back after the push. A locked card is never pulled (both games
  * break). HEURISTIC: a push lasts 30 of the game's switch reads, half a
- * second. */
+ * second. Quest of D has no drawer: it reads a card left in its slot and
+ * locks it only once a mode is chosen, so a card there waits a minute.
+ */
 enum { HW210_EMPTY, HW210_PUSHED, HW210_LOCKED };
 #define HW210_PUSH_READS 30
+#define HW210_PUSH_READS_QOD (60 * 60)
 
 static ChihiroCardSlot chihiro_hw210_card_slot(int player)
 {
@@ -955,7 +958,8 @@ static void chihiro_card_reader_tick(void)
                 CHIHIRO_LOGF(CARD, "P%d card locked %u switch reads after "
                              "the push\n", p + 1, reads);
                 chihiro_card_note("Card in", false);
-            } else if (reads >= HW210_PUSH_READS) {
+            } else if (reads >= (chihiro_cabinet_is("project_d") ?
+                                 HW210_PUSH_READS_QOD : HW210_PUSH_READS)) {
                 out = "Card not taken";
             }
             break;
