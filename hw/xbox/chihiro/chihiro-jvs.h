@@ -55,6 +55,8 @@ extern ChihiroJVSState *chihiro_jvs_global;
  * is on its card cannot come out, and the game ejects the card by turning
  * it off (the drawer's spring pushes it out). */
 extern bool chihiro_jvs_card_lock[2];
+/* The last general purpose output byte of bank 0 the game set. */
+extern uint8_t chihiro_jvs_gpo0;
 /* How many times the game has read the switches: the card slots count in
  * these rather than in time, so a slow host gives the game the same number
  * of looks at a card. */

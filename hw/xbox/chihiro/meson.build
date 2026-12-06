@@ -4,6 +4,7 @@ specific_ss.add(files(
 	'chihiro-asic.c',
 	'chihiro-cardreader-crp1231.c',
 	'chihiro-cardreader-hw210.c',
+	'chihiro-deckreader.c',
 	'chihiro-des.c',
 	'chihiro-driveboard-sega838.c',
 	'chihiro-driveboard-v257.c',

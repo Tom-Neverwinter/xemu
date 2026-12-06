@@ -34,6 +34,7 @@
 #include "chihiro.h"
 #include "chihiro-cardreader-hw210.h"
 #include "chihiro-touchpanel.h"
+#include "chihiro-deckreader.h"
 #include "chihiro-cabinet.h"
 #include "chihiro-log.h"
 #include <string.h>
@@ -53,6 +54,9 @@ static bool sc_reader_pending(AN2131State *s)
         return false;
     if (chihiro_touchpanel_enabled &&
         touchpanel_has_response(&chihiro_touchpanel))
+        return true;
+    if (chihiro_deckreader_enabled &&
+        deckreader_has_response(&chihiro_deckreader))
         return true;
     if (chihiro_hw210_enabled && chihiro_card_reader_global &&
         (card_reader_has_response(&chihiro_card_reader_global[0]) ||
@@ -546,6 +550,12 @@ static void an2131_sfr_write(Cpu8051State *cpu, uint8_t addr, uint8_t val)
     }
     case 0xC1: /* SBUF1 — serial TX (channel 1) */
     {
+        if (!s->is_qc && deckreader_selected()) {
+            /* Quest of D switches this line to its deck reader. */
+            deckreader_write_byte(&chihiro_deckreader, val);
+            s->card_ti_cycles[1] = s->total_cycles | 1;
+            return;
+        }
         if (!s->is_qc && chihiro_hw210_enabled) {
             /* The card readers own this channel here; TI deferred as SBUF0. */
             if (chihiro_card_reader_global)
@@ -949,7 +959,8 @@ int an2131_setup_packet(AN2131State *s, const uint8_t setup[8],
      * EEPROM read, whichever reader answers them. */
     bool need_card = !s->is_qc &&
                      (chihiro_hw210_enabled || chihiro_crp1231_enabled ||
-                      chihiro_touchpanel_enabled) &&
+                      chihiro_touchpanel_enabled ||
+                      chihiro_deckreader_enabled) &&
                      (((setup[1] == 0x1A || setup[1] == 0x1B) && is_in) ||
                       setup[1] == 0x22 || setup[1] == 0x23);
 
@@ -1272,27 +1283,38 @@ static void card_rx_deliver_ch(AN2131State *s, int slot,
     }
 }
 
-/* The Quest of D touch panel on the RS-232C line: card_rx_deliver_ch's
- * pacing, one byte at a time. */
-static void touch_rx_deliver(AN2131State *s)
+/* Quest of D's touch panel and deck reader: card_rx_deliver_ch's pacing,
+ * one byte at a time, from whichever device has bytes. Returns whether it
+ * had any. */
+static bool qod_rx_deliver(AN2131State *s, uint8_t sbuf, uint8_t scon,
+                           int idx, bool has, int (*rd)(uint8_t *))
 {
-    TouchPanelState *t = &chihiro_touchpanel;
-
-    if (!touchpanel_has_response(t)) {
-        s->card_resp_cycles[0] = 0;
-        return;
+    if (!has) {
+        s->card_resp_cycles[idx] = 0;
+        return false;
     }
-    if (s->card_resp_cycles[0] == 0)
-        s->card_resp_cycles[0] = s->total_cycles;
-    if (s->total_cycles - s->card_resp_cycles[0] < CARD_BYTE_CYCLES)
-        return;
-    if (s->cpu.sfr[0x98 - 0x80] & 0x01)
-        return;                                     /* RI set: previous byte unread */
+    if (s->card_resp_cycles[idx] == 0)
+        s->card_resp_cycles[idx] = s->total_cycles;
+    if (s->total_cycles - s->card_resp_cycles[idx] < CARD_BYTE_CYCLES)
+        return true;
+    if (s->cpu.sfr[scon - 0x80] & 0x01)
+        return true;                                /* RI set: previous byte unread */
     uint8_t b;
-    if (touchpanel_read(t, &b, 1) == 1) {
-        s->card_resp_cycles[0] = s->total_cycles;
-        sc_uart_post_rx(s, 0x99, 0x98, b);
+    if (rd(&b) == 1) {
+        s->card_resp_cycles[idx] = s->total_cycles;
+        sc_uart_post_rx(s, sbuf, scon, b);
     }
+    return true;
+}
+
+static int touch_rd(uint8_t *b)
+{
+    return touchpanel_read(&chihiro_touchpanel, b, 1);
+}
+
+static int deck_rd(uint8_t *b)
+{
+    return deckreader_read(&chihiro_deckreader, b, 1);
 }
 
 /* The CRP-1231 on the RS-232C line: same wire, framing and pacing as
@@ -1329,8 +1351,9 @@ static void card_rx_deliver(AN2131State *s)
         return;
     bool mt = chihiro_crp1231_enabled;
     bool tp = chihiro_touchpanel_enabled;
+    bool dk = chihiro_deckreader_enabled;
     bool hw = chihiro_hw210_enabled && chihiro_card_reader_global;
-    if (!mt && !tp && !hw)
+    if (!mt && !tp && !dk && !hw)
         return;
     /* Deferred TX-complete: raise TI CARD_TI_CYCLES after the SBUF write,
      * as the silicon raises it once the byte is out. */
@@ -1353,12 +1376,17 @@ static void card_rx_deliver(AN2131State *s)
         crp1231_rx_deliver(s);
         return;
     }
-    if (tp)
-        touch_rx_deliver(s);                    /* RS-232C: SBUF0/SCON0 */
+    if (tp)                                     /* RS-232C: SBUF0/SCON0 */
+        qod_rx_deliver(s, 0x99, 0x98, 0,
+                       touchpanel_has_response(&chihiro_touchpanel), touch_rd);
     else if (hw)
         card_rx_deliver_ch(s, 1, 0x99, 0x98, 0);
+    if (dk && qod_rx_deliver(s, 0xC1, 0xC0, 1,          /* MIDI: SBUF1/SCON1 */
+                             deckreader_has_response(&chihiro_deckreader),
+                             deck_rd))
+        return;
     if (hw)
-        card_rx_deliver_ch(s, 0, 0xC1, 0xC0, 1);   /* MIDI: SBUF1/SCON1 */
+        card_rx_deliver_ch(s, 0, 0xC1, 0xC0, 1);
 }
 
 /* ── The main loop at rest ─────────────────────────────────────────── */

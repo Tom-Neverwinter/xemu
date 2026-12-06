@@ -34,6 +34,7 @@
 
 /* The card drawers' solenoids, as the game last set them. */
 bool chihiro_jvs_card_lock[2];
+uint8_t chihiro_jvs_gpo0;
 uint32_t chihiro_jvs_switch_reads;
 
 ChihiroJVSState *chihiro_jvs_global = NULL;
@@ -244,6 +245,11 @@ static int jvs_handle_command(ChihiroJVSState *s,
         int banks = cmd[1];
         int consumed = 2 + banks;
         if (consumed > cmd_len) consumed = cmd_len;
+        if (banks >= 1 && cmd_len >= 3 && cmd[2] != chihiro_jvs_gpo0) {
+            CHIHIRO_LOGF(CARD, "JVS output bank 0: %02X
+", cmd[2]);
+            chihiro_jvs_gpo0 = cmd[2];
+        }
         /* Bank 0 bit 7 is the steering motor relay in a Maximum Tune cabinet
          * (V322.xbe builds the byte at 0x000558C0). The board has to see it:
          * its answer is what the boot wheel check waits for. */
