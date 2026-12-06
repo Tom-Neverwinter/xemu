@@ -170,6 +170,7 @@ static int jvs_handle_command(ChihiroJVSState *s,
         int players = cmd[1];
         int bytes_per = cmd[2];
         chihiro_jvs_switch_reads++;
+        int first = rp;
         PUT(JVS_REPORT_OK);
         PUT(s->system_switches);
         for (int p = 0; p < players && p < JVS_MAX_PLAYERS; p++) {
@@ -181,6 +182,25 @@ static int jvs_handle_command(ChihiroJVSState *s,
                     v |= dispenser_switches(chihiro_jvs_gpo0);
                 }
                 PUT(v);
+            }
+        }
+        /* The request and the reply whenever either changes: what a game's
+         * input test should show. */
+        {
+            static uint8_t last[16];
+            static int last_n = -1, last_req;
+            int n = MIN(rp - first, (int)sizeof(last));
+            int req = players << 8 | bytes_per;
+            if (n != last_n || req != last_req ||
+                memcmp(last, resp + first, n) != 0) {
+                char hex[3 * sizeof(last) + 1] = "";
+                for (int i = 0; i < n; i++)
+                    snprintf(hex + 3 * i, 4, " %02X", resp[first + i]);
+                CHIHIRO_LOGF(CARD, "JVS switches: %d players x %d bytes ->%s\n",
+                             players, bytes_per, hex);
+                memcpy(last, resp + first, n);
+                last_n = n;
+                last_req = req;
             }
         }
         *rpos = rp;
