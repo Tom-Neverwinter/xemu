@@ -1385,7 +1385,9 @@ static void card_rx_deliver(AN2131State *s)
                        touchpanel_has_response(&chihiro_touchpanel), touch_rd);
     else if (hw)
         card_rx_deliver_ch(s, 1, 0x99, 0x98, 0);
-    if (dk && qod_rx_deliver(s, 0xC1, 0xC0, 1,          /* MIDI: SBUF1/SCON1 */
+    /* The deck reader paces on its own slot: idle, it zeroes its timer every
+     * pass, which on the IC reader's slot held the IC reply back for good. */
+    if (dk && qod_rx_deliver(s, 0xC1, 0xC0, 2,          /* MIDI: SBUF1/SCON1 */
                              deckreader_has_response(&chihiro_deckreader),
                              deck_rd))
         return;

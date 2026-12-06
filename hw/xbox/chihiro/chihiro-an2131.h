@@ -272,7 +272,9 @@ typedef struct AN2131State {
     /* ── MIDI RX (drive board response injection) ─────────────── */
     bool     midi_response_ready;
     uint64_t midi_response_set_cycles;
-    uint64_t card_resp_cycles[2];      /* card RX pacing: last byte time (0=idle) */
+    uint64_t card_resp_cycles[3];      /* card RX pacing: last byte time (0=idle);
+                                        * [2] is Quest of D's deck reader, which
+                                        * shares channel 1 with the IC reader */
     bool     card_delivering[2];       /* a response byte has been delivered */
     uint64_t card_ti_cycles[2];        /* pending TX-complete: SBUF write time (0=none) */
     bool     in_setup;                 /* an SC 0x1A/0x1B IN request is being served */
