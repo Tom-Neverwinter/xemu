@@ -663,6 +663,10 @@ chihiro:
       pedal:
         type: integer
         default: 44
+      # Deprecated: read once into jvs.card_in
+      card:
+        type: integer
+        default: 6
     # Quest of D, named as its INPUT TEST names them. Defaults are a gamepad
     # on port 1 (SDL layout): left stick, A attack, RB guard/slide, Y view
     # change, X use, Start start.
@@ -694,10 +698,6 @@ chihiro:
       start:
         type: integer
         default: 2007
-      # Deprecated: read once into jvs.card_in
-      card:
-        type: integer
-        default: 6
   jvs_p2:
     pointer_device:
       type: string
