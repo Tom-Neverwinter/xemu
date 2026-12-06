@@ -1111,6 +1111,10 @@ static const ChihiroCabinet chihiro_cabinets[] = {
      * SC UART1, Ghost Squad's player 1 wire, same frames and blocks (gs.xbe
      * FUN_00079a90, FUN_0007ae00); UART0 is never opened. */
     { "gs",        CONFIG_CHIHIRO_JVS_PROFILE_GUNDAM, CHIHIRO_CARD_HW210,  CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, &chihiro_card_stock_gs, "gundamos", { 0x40, 0x00 } },
+    /* Quest of D (project_d.xbe): its IC reader sends HW210 frames (00 11 ..,
+     * 00 14 00 00 14) on SC UART1, player 1's wire. No card stock yet: a fresh
+     * card is all zero until a real card's header is known. */
+    { "project_d", -1,                               CHIHIRO_CARD_HW210,   CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, NULL, "questofd", { 0, 0 } },
     /* 31 kHz sit-down cabinets: only the monitor is stated (MJ3 Evolution
      * stops on Caution 51 at 15 kHz). */
     { "mj3",       -1,                               CHIHIRO_CARD_NONE,    CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_31KHZ, NULL, NULL, { 0, 0 } },
@@ -3012,6 +3016,7 @@ static const struct {
     { "SBHQ", "wangmid" },  /* Wangan Midnight Maximum Tune */
     { "SBHU", "ghostsqu" }, /* Ghost Squad */
     { "SBJK", "gundamos" }, /* Gundam Battle Operating Simulator */
+    { "SBHE", "questofd" }, /* Quest of D */
     { "SBJE", "outr2st" },  /* OutRun 2 Special Tours */
     { "SBKD", "wangmid2" }, /* Wangan Midnight Maximum Tune 2 */
     { "SBKK", "mj3" },      /* Sega Network Taisen Mahjong MJ 3 */
