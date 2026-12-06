@@ -174,6 +174,18 @@ void card_reader_insert(CardReaderState *s, const char *path,
             uint64_t number = (uint64_t)g_get_real_time();
             memcpy(&s->card_data[0], &number, sizeof(number));
         }
+        if (stock->qod_serial) {
+            /* HEURISTIC: the number is the creation second, kept in range. */
+            uint32_t n = 2501 + (uint32_t)((g_get_real_time() / 1000000) %
+                                           (99999999 - 2501 + 1));
+            uint8_t *h = &s->card_data[0x20], sum = 0;
+
+            for (int i = 0; i < 8; i++)
+                sum += (n >> (4 * i)) & 0xF;
+            h[3] = 0x50 | (sum % 10);
+            for (int i = 0; i < 4; i++)
+                h[4 + i] = h[0x14 + i] = n >> (24 - 8 * i);
+        }
     }
     s->card_present = true;
     s->dirty = true;

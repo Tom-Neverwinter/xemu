@@ -51,6 +51,11 @@ typedef struct {
      * bytes (gs.xbe FUN_000658b0), so two cards with the same block 0 are
      * one card to it. Ghost Squad's cards carry zeros there. */
     bool    numbered;
+    /* Quest of D's serial (project_d.xbe 0x8EA60): card 0x20 holds 95 71 28,
+     * then 0x5 and a check digit, the nibble sum of the big-endian serial at
+     * 0x24 mod 10; the card number at 0x34 must be 2501..99999999 (0x8ED10).
+     * Set: each fresh card gets its own number in both. */
+    bool    qod_serial;
 } CardStock;
 
 typedef struct {

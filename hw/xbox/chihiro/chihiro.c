@@ -1094,6 +1094,14 @@ static const CardStock chihiro_card_stock_gs = {
     .numbered = true,
 };
 
+/* Quest of D's factory header: the serial's fixed part; the number and
+ * check digit are each card's own (qod_serial). Its save area, from 0x48,
+ * all zero is the game's NEW card (0x8EB00), which it then writes. */
+static const CardStock chihiro_card_stock_qod = {
+    .header = { 0x95, 0x71, 0x28, 0x50 },
+    .qod_serial = true,
+};
+
 /* The card locks. Ghost Squad (vsg.xbe) drives one solenoid per slot from
  * JVS bank 0: 0x20 for player 1 and 0x01 for player 2 (tables 0x20D52C,
  * 0x21D010, 0x20CD5C; 0x40 is player 1's gun recoil there, PLAYER 1 GUN
@@ -1120,12 +1128,11 @@ static const ChihiroCabinet chihiro_cabinets[] = {
      * FUN_00079a90, FUN_0007ae00); UART0 is never opened. */
     { "gs",        CONFIG_CHIHIRO_JVS_PROFILE_GUNDAM, CHIHIRO_CARD_HW210,  CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, &chihiro_card_stock_gs, "gundamos", { 0x40, 0x00 } },
     /* Quest of D (project_d.xbe): its IC reader sends HW210 frames (00 11 ..,
-     * 00 14 00 00 14) on SC UART1, player 1's wire. No card stock yet: a fresh
-     * card is all zero until a real card's header is known. Its IC RW LOCK
+     * 00 14 00 00 14) on SC UART1, player 1's wire. Its IC RW LOCK
      * is output 3, bank 0 0x10 (OUTPUT TEST, FUN_000918c0): on while idle,
      * off while it takes a card, on while it holds one, off to give it back.
      */
-    { "project_d", CONFIG_CHIHIRO_JVS_PROFILE_QOD,   CHIHIRO_CARD_HW210,   CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, NULL, "questofd", { 0x10, 0 } },
+    { "project_d", CONFIG_CHIHIRO_JVS_PROFILE_QOD,   CHIHIRO_CARD_HW210,   CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, &chihiro_card_stock_qod, "questofd", { 0x10, 0 } },
     /* 31 kHz sit-down cabinets: only the monitor is stated (MJ3 Evolution
      * stops on Caution 51 at 15 kHz). */
     { "mj3",       -1,                               CHIHIRO_CARD_NONE,    CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_31KHZ, NULL, NULL, { 0, 0 } },
