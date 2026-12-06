@@ -6,9 +6,11 @@
  * License as published by the Free Software Foundation; either
  * version 2 of the License, or (at your option) any later version.
  *
- * Read off project_d.xbe. The game raises JVS general output bit 3 (bank 0,
- * mask 0x10: FUN_00091830 numbers bits from the top) and sends the reader a
- * one-letter command (FUN_0008b410). The answer is 0xAA, the command again,
+ * Read off project_d.xbe. The reader shares UART1 with the IC reader; the
+ * game flips an output (FUN_00091830, bit 3 of its table at 0xAF6C70, not
+ * JVS bank 0 as first thought) and sends a one-letter command
+ * (FUN_0008b410). Here the bytes are told apart instead: IC frames open
+ * with 0x00. The answer is 0xAA, the command again,
  * data, and a byte making the sum of the frame zero (FUN_0008b320); a 0x55
  * in place of the echo is a refusal (FUN_0008b2b0). Each command has a fixed
  * answer length, but 'r', which is AA 72 AA 72 n <n bytes> sum, the sum over
@@ -18,7 +20,6 @@
 #include "qemu/osdep.h"
 #include "qemu/timer.h"
 #include "chihiro-deckreader.h"
-#include "chihiro-jvs.h"
 #include "chihiro-log.h"
 
 bool chihiro_deckreader_enabled;
@@ -34,11 +35,6 @@ static int deck_answer_len(uint8_t cmd)
     case 'v': case 'b':                     return 0x33;
     default:                                return 0;
     }
-}
-
-bool deckreader_selected(void)
-{
-    return chihiro_deckreader_enabled && (chihiro_jvs_gpo0 & 0x10);
 }
 
 void deckreader_write_byte(DeckReaderState *s, uint8_t cmd)

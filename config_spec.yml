@@ -813,6 +813,11 @@ chihiro:
     # own cabinet number is written into its backup for the titles whose
     # layout is known (Ollie King, OutRun 2, OutRun 2 SP, Maximum Tune).
     enable: bool
+    # Quest of D: xemu's NAT network becomes the store LAN the game was
+    # built for, 192.168.20.0/24. This PC is 192.168.20.8, the game's
+    # in-house server (where angel-rs listens, DNS included), and the board
+    # 192.168.20.(10 + cabinet), with this PC as gateway and name server.
+    store_lan: bool
     cabinets:
       type: integer
       default: 2

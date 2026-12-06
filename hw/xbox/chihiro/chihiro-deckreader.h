@@ -22,8 +22,6 @@ typedef struct {
 extern bool chihiro_deckreader_enabled;
 extern DeckReaderState chihiro_deckreader;
 
-/* UART1 goes to the deck reader while the game holds JVS output bit 3. */
-bool deckreader_selected(void);
 void deckreader_write_byte(DeckReaderState *s, uint8_t byte);
 bool deckreader_has_response(DeckReaderState *s);
 int  deckreader_read(DeckReaderState *s, uint8_t *buf, int max_len);

@@ -61,6 +61,11 @@ void xemu_net_enable(void)
         qdict = qdict_new();
         qdict_put_str(qdict, "id",   id);
         qdict_put_str(qdict, "type", "user");
+        if (g_config.chihiro.link.store_lan) {
+            /* CHIHIRO: Quest of D's store LAN; see chihiro.link.store_lan. */
+            qdict_put_str(qdict, "net",  "192.168.20.0/24");
+            qdict_put_str(qdict, "host", "192.168.20.8");
+        }
     } else if (g_config.net.backend == CONFIG_NET_BACKEND_UDP) {
         qdict = qdict_new();
         qdict_put_str(qdict, "id",        id);

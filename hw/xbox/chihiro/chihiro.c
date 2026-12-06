@@ -137,6 +137,8 @@ static uint32_t chihiro_cabinet_ip(void)
 {
     int cabinet = g_config.chihiro.link.enable ? g_config.chihiro.link.cabinet : 1;
     if (cabinet < 1 || cabinet > 4) cabinet = 1;
+    if (g_config.chihiro.link.store_lan)        /* 192.168.20.(10 + cabinet) */
+        return 0x0014A8C0u | ((uint32_t)(10 + cabinet) << 24);
     return 0x0000000A | ((uint32_t)cabinet << 24);
 }
 

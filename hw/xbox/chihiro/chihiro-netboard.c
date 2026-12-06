@@ -1278,6 +1278,8 @@ bool chihiro_netboard_init(const char *firmware_path, const char serial[16],
      * net-config buffer mirrors it (MAC at 0x10, mode at 0x18, IP, mask,
      * gateway, DNS at 0x20..0x30). The board gets 10.0.0.<cabinet ID>
      * (chihiro_cabinet_ip), on a /24, and a MAC in Sega's block. */
+    /* chihiro.link.store_lan gives 192.168.20.x (see chihiro_cabinet_ip). */
+    bool store_lan = (ip & 0x00FFFFFFu) == 0x0014A8C0u;
     memset(nb.eeprom.mem, 0xFF, sizeof(nb.eeprom.mem));
     memcpy(nb.eeprom.mem, serial, 16);
     /* Sega's OUI, then the cabinet's address: two cabinets of one owner
@@ -1290,8 +1292,12 @@ bool chihiro_netboard_init(const char *firmware_path, const char serial[16],
         nb.eeprom.mem[0x20 + i] = (ip >> (8 * i)) & 0xFF;   /* eIP */
         /* eMask 255.255.255.0 */
         nb.eeprom.mem[0x24 + i] = (0x00FFFFFFu >> (8 * i)) & 0xFF;
-        nb.eeprom.mem[0x28 + i] = (ip >> (8 * i)) & 0xFF;   /* eGateway */
-        nb.eeprom.mem[0x2C + i] = 0;                        /* eDNS1 */
+        /* eGateway, eDNS1: on the store LAN both are this PC (.8), where
+         * angel-rs answers the game's server names; else none, the board
+         * is its own gateway. */
+        uint32_t pc = store_lan ? 0x0814A8C0u : 0;
+        nb.eeprom.mem[0x28 + i] = ((store_lan ? pc : ip) >> (8 * i)) & 0xFF;
+        nb.eeprom.mem[0x2C + i] = (pc >> (8 * i)) & 0xFF;
         nb.eeprom.mem[0x30 + i] = 0;                        /* eDNS2 */
     }
 

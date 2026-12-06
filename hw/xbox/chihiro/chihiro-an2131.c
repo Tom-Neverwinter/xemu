@@ -550,8 +550,12 @@ static void an2131_sfr_write(Cpu8051State *cpu, uint8_t addr, uint8_t val)
     }
     case 0xC1: /* SBUF1 — serial TX (channel 1) */
     {
-        if (!s->is_qc && deckreader_selected()) {
-            /* Quest of D switches this line to its deck reader. */
+        /* Quest of D shares this line between its IC reader, whose frames
+         * open with 0x00, and its deck reader, sent one letter at a time:
+         * a byte that opens no IC frame is the deck reader's. */
+        if (!s->is_qc && chihiro_deckreader_enabled && val != 0x00 &&
+            (!chihiro_card_reader_global ||
+             chihiro_card_reader_global[0].rx_pos == 0)) {
             deckreader_write_byte(&chihiro_deckreader, val);
             s->card_ti_cycles[1] = s->total_cycles | 1;
             return;
