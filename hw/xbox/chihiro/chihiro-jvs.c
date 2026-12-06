@@ -142,6 +142,13 @@ static int jvs_handle_command(ChihiroJVSState *s,
     case 0x14: /* Feature Check */
         PUT(JVS_REPORT_OK);
         for (int i = 0; i < (int)sizeof(capabilities); i++) {
+            /* Quest of D drives 3 output banks (its dispenser motor, lamps,
+             * the deck reader's line); the game sends none to a board that
+             * reports fewer (project_d.xbe FUN_001b3e60). */
+            if (i == 13 && chihiro_deckreader_enabled) {
+                PUT(24);
+                continue;
+            }
             PUT(capabilities[i]);
         }
         *rpos = rp;
@@ -168,13 +175,10 @@ static int jvs_handle_command(ChihiroJVSState *s,
         for (int p = 0; p < players && p < JVS_MAX_PLAYERS; p++) {
             for (int b = 0; b < bytes_per && b < 2; b++) {
                 uint8_t v = s->player_switches[p][b];
-                /* Quest of D's card dispenser reports on player 1's buttons
-                 * 3-6 (project_d.xbe FUN_00089aa0): 3 and 4 on, 5 and 6
-                 * off is a dispenser idle with cards in stock.
-                 * shortcut: always idle; a payout never sees a card pass,
-                 * model the sensors when the game dispenses. */
+                /* Quest of D's card dispenser reports on player 1's
+                 * buttons 3-6 (chihiro-deckreader.c). */
                 if (p == 0 && b == 1 && chihiro_deckreader_enabled) {
-                    v |= 0xC0;
+                    v |= dispenser_switches(chihiro_jvs_gpo0);
                 }
                 PUT(v);
             }
