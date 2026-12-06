@@ -246,8 +246,7 @@ static int jvs_handle_command(ChihiroJVSState *s,
         int consumed = 2 + banks;
         if (consumed > cmd_len) consumed = cmd_len;
         if (banks >= 1 && cmd_len >= 3 && cmd[2] != chihiro_jvs_gpo0) {
-            CHIHIRO_LOGF(CARD, "JVS output bank 0: %02X
-", cmd[2]);
+            CHIHIRO_LOGF(CARD, "JVS output bank 0: %02X\n", cmd[2]);
             chihiro_jvs_gpo0 = cmd[2];
         }
         /* Bank 0 bit 7 is the steering motor relay in a Maximum Tune cabinet
