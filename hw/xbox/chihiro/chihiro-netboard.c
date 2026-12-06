@@ -528,7 +528,14 @@ static uint32_t mac_read(AuMac *m, uint32_t off)
 static void mac_write(AuMac *m, uint32_t off, uint32_t v)
 {
     switch (off) {
-    case 0x00: m->control = v; break;
+    case 0x00:
+        if (v != m->control) {
+            CHIHIRO_LOGF(NET, "netboard: MAC0 control %08X (receive %s, transmit %s)
+",
+                         v, v & (1u << 2) ? "on" : "off", v & (1u << 3) ? "on" : "off");
+        }
+        m->control = v;
+        break;
     case 0x04: m->addr_high = v; break;
     case 0x08: m->addr_low = v; break;
     case 0x0C: m->hash_high = v; break;
@@ -591,8 +598,15 @@ static void macdma_write(uint32_t off, uint32_t v)
                  * for the main loop, the descriptor completes at once. */
                 uint32_t addr = v & ~3u, len = nb.mac0.tx_len[i] & 0x3FFF;
                 unsigned slot = nb.tx_head & 7;
-                if (len && len <= 2048 && addr <= NB_RAM_SIZE - len &&
-                    nb.tx_head - nb.tx_tail < 8) {
+                const char *drop =
+                    !len || len > 2048              ? "bad length" :
+                    addr > NB_RAM_SIZE - len        ? "buffer outside RAM" :
+                    nb.tx_head - nb.tx_tail >= 8    ? "queue full" : NULL;
+                CHIHIRO_LOGF(NET, "netboard: MAC0 send, descriptor %d buffer %08X "
+                             "length %u%s%s
+", i, addr, len,
+                             drop ? ", dropped: " : "", drop ? drop : "");
+                if (!drop) {
                     memcpy(nb.tx_ring[slot].data, nb.ram + addr, len);
                     nb.tx_ring[slot].len = len;
                     nb.tx_head++;
