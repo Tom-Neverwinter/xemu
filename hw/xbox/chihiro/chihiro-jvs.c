@@ -144,9 +144,13 @@ static int jvs_handle_command(ChihiroJVSState *s,
         for (int i = 0; i < (int)sizeof(capabilities); i++) {
             /* Quest of D drives 3 output banks (its dispenser motor, lamps,
              * the deck reader's line); the game sends none to a board that
-             * reports fewer (project_d.xbe FUN_001b3e60). */
+             * reports fewer (project_d.xbe FUN_001b3e60). Its own board has
+             * exactly 22 outputs, and only for that count does the game read
+             * the card dispenser's sensors (FUN_0008a970, else 0x521D5C stays
+             * set and FUN_0008b070 never copies them): with 24 they all read
+             * off and the game shows its "card payout exit error". */
             if (i == 13 && chihiro_deckreader_enabled) {
-                PUT(24);
+                PUT(22);
                 continue;
             }
             PUT(capabilities[i]);
