@@ -1502,8 +1502,8 @@ static void xemu_input_update_jvs(void)
          * own byte 0, but its game buttons are wired to player 2's byte 0:
          * GUARD/SLIDE 0x20, ATTACK 0x10, VIEW CHANGE 0x08, USE 0x01. Player
          * 1's other bits are the deck door, IC inlet and card dispenser. The
-         * stick is analog 0 (X, right high) and 1 (Y, up high), centre
-         * 0x8000 (FUN_0008acb0). */
+         * stick is analog 0 (X) and 1 (Y), centre 0x8000 (FUN_0008acb0),
+         * left and down high: played, the other way round is mirrored. */
         int *const *m = g_chihiro_qod_map;
         static const uint8_t bits[4] = { 0x10, 0x20, 0x08, 0x01 };
         uint8_t p2 = 0;
@@ -1515,10 +1515,10 @@ static void xemu_input_update_jvs(void)
         jvs->player_switches[1][0] |= p2;
         if (chihiro_check_input(*m[8], kbd, mouseBtn))
             jvs->player_switches[0][0] |= 0x80;
-        float x = chihiro_input_travel(*m[3], kbd, mouseBtn) -
-                  chihiro_input_travel(*m[2], kbd, mouseBtn);
-        float y = chihiro_input_travel(*m[0], kbd, mouseBtn) -
-                  chihiro_input_travel(*m[1], kbd, mouseBtn);
+        float x = chihiro_input_travel(*m[2], kbd, mouseBtn) -
+                  chihiro_input_travel(*m[3], kbd, mouseBtn);
+        float y = chihiro_input_travel(*m[1], kbd, mouseBtn) -
+                  chihiro_input_travel(*m[0], kbd, mouseBtn);
         jvs->analog[0] = (uint16_t)(0x8000 + (int)(x * 32767.0f));
         jvs->analog[1] = (uint16_t)(0x8000 + (int)(y * 32767.0f));
         /* Card In pushes the card in hand into the IC slot; its inlet
