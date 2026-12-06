@@ -1521,6 +1521,14 @@ static void xemu_input_update_jvs(void)
                   chihiro_input_travel(*m[1], kbd, mouseBtn);
         jvs->analog[0] = (uint16_t)(0x8000 + (int)(x * 32767.0f));
         jvs->analog[1] = (uint16_t)(0x8000 + (int)(y * 32767.0f));
+        /* Card In pushes the card in hand into the IC slot; its inlet
+         * sensor, IC INLET, is player 1's byte 0 bit 0 while it is in. */
+        static bool qod_card_key;
+        if (key_pressed(chihiro_check_input(g_config.chihiro.jvs.card_in,
+                                            kbd, mouseBtn), &qod_card_key))
+            chihiro_hw210_card_key(0);
+        if (chihiro_hw210_enabled && chihiro_card_reader_present(0))
+            jvs->player_switches[0][0] |= 0x01;
     }
     if (profile == CONFIG_CHIHIRO_JVS_PROFILE_GUNDAM) {
         jvs->player_switches[1][0] |=

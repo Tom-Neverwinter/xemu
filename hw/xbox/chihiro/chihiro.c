@@ -1117,8 +1117,11 @@ static const ChihiroCabinet chihiro_cabinets[] = {
     { "gs",        CONFIG_CHIHIRO_JVS_PROFILE_GUNDAM, CHIHIRO_CARD_HW210,  CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, &chihiro_card_stock_gs, "gundamos", { 0x40, 0x00 } },
     /* Quest of D (project_d.xbe): its IC reader sends HW210 frames (00 11 ..,
      * 00 14 00 00 14) on SC UART1, player 1's wire. No card stock yet: a fresh
-     * card is all zero until a real card's header is known. */
-    { "project_d", CONFIG_CHIHIRO_JVS_PROFILE_QOD,   CHIHIRO_CARD_HW210,   CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, NULL, "questofd", { 0, 0 } },
+     * card is all zero until a real card's header is known. Its IC RW LOCK
+     * is output 3, bank 0 0x10 (OUTPUT TEST, FUN_000918c0): on while idle,
+     * off while it takes a card, on while it holds one, off to give it back.
+     */
+    { "project_d", CONFIG_CHIHIRO_JVS_PROFILE_QOD,   CHIHIRO_CARD_HW210,   CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_15KHZ, NULL, "questofd", { 0x10, 0 } },
     /* 31 kHz sit-down cabinets: only the monitor is stated (MJ3 Evolution
      * stops on Caution 51 at 15 kHz). */
     { "mj3",       -1,                               CHIHIRO_CARD_NONE,    CHIHIRO_DRIVE_NONE,    false, CHIHIRO_MONITOR_31KHZ, NULL, NULL, { 0, 0 } },
