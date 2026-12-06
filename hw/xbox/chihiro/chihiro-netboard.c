@@ -530,8 +530,7 @@ static void mac_write(AuMac *m, uint32_t off, uint32_t v)
     switch (off) {
     case 0x00:
         if (v != m->control) {
-            CHIHIRO_LOGF(NET, "netboard: MAC0 control %08X (receive %s, transmit %s)
-",
+            CHIHIRO_LOGF(NET, "netboard: MAC0 control %08X (receive %s, transmit %s)\n",
                          v, v & (1u << 2) ? "on" : "off", v & (1u << 3) ? "on" : "off");
         }
         m->control = v;
@@ -603,8 +602,7 @@ static void macdma_write(uint32_t off, uint32_t v)
                     addr > NB_RAM_SIZE - len        ? "buffer outside RAM" :
                     nb.tx_head - nb.tx_tail >= 8    ? "queue full" : NULL;
                 CHIHIRO_LOGF(NET, "netboard: MAC0 send, descriptor %d buffer %08X "
-                             "length %u%s%s
-", i, addr, len,
+                             "length %u%s%s\n", i, addr, len,
                              drop ? ", dropped: " : "", drop ? drop : "");
                 if (!drop) {
                     memcpy(nb.tx_ring[slot].data, nb.ram + addr, len);
