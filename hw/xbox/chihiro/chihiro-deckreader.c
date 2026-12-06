@@ -181,8 +181,7 @@ uint8_t dispenser_switches(uint8_t outputs)
     if (motor && !motor_was_on && cycle_start < 0) {
         cycle_start = now;           /* a pulse starts one card */
         paid = false;
-        CHIHIRO_LOGF(CARD, "dispenser: motor on
-");
+        CHIHIRO_LOGF(CARD, "dispenser: motor on\n");
     }
     motor_was_on = motor;
     if (cycle_start < 0) {

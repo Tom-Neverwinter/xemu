@@ -114,6 +114,9 @@ uint8_t chihiro_region_byte(void);
 extern bool chihiro_freeplay_setting;
 unsigned chihiro_dimm_factor(void);
 int chihiro_detected_game_profile(void);
+/* A known game with no game keys yet: none of the profiles' input code runs,
+ * so the stick stays centred (no light-gun mouse aim on it). */
+#define CHIHIRO_PROFILE_NO_KEYS 1000
 /* Set when SEGABOOT hands over to the game, cleared by a QuickReboot. */
 extern bool chihiro_game_running;
 
