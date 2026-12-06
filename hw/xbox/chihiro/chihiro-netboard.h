@@ -48,12 +48,14 @@ void chihiro_netboard_host_ring(void);                          /* the doorbell 
 void chihiro_netboard_host_response(void *data, int len);
 void chihiro_netboard_host_release(void);          /* the response slot read */
 void chihiro_netboard_host_ack(void);              /* the Xbox acknowledged */
-/* The host-bus window: 1 MB of the board's SDRAM from 0x600000, which the
+/* The host-bus window: 2 MB of the board's SDRAM from 0x600000 to its end
+ * (Quest of D keeps its packet buffers past the first 1 MB, at game address
+ * 0x01100000.., i.e. board 0x700000..), which the
  * Xbox reaches as IDE sectors 0x9008000..; through the LPC window only the
  * two 8-word packets at 0x91000000/0x91000200 are modelled. The two slots
  * above are its first 1 KB; bulk data (an address string, a sockaddr, a
  * packet) sits further in, at the offsets the command's arguments name. */
-#define CHIHIRO_NETBOARD_WINDOW_SIZE 0x100000u
+#define CHIHIRO_NETBOARD_WINDOW_SIZE 0x200000u
 void chihiro_netboard_host_window_write(uint32_t off, const void *data, int len);
 void chihiro_netboard_host_window_read(uint32_t off, void *data, int len);
 /* Called on the board's thread when it rings the host; the callee raises

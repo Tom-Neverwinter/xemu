@@ -50,6 +50,7 @@
 /* ── The board ───────────────────────────────────────────────────────── */
 
 #define NB_RAM_SIZE     (8u << 20)          /* one K4S643232H */
+QEMU_BUILD_BUG_ON(0x600000 + CHIHIRO_NETBOARD_WINDOW_SIZE > NB_RAM_SIZE);  /* the window ends inside RAM */
 #define NB_FLASH_SIZE   (2u << 20)          /* M29W160ET */
 #define NB_FLASH_BASE   0x1FC00000u
 
