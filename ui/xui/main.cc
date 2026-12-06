@@ -548,8 +548,10 @@ void xemu_hud_update(void)
                     ImGui::IsMouseClicked(ImGuiMouseButton_Right) &&
                     !ImGui::IsAnyItemFocused() && !ImGui::IsAnyItemHovered())) {
             g_scene_mgr.PushScene(g_popup_menu);
-        } else if (!GunTakesMouse() &&
+        } else if (!GunTakesMouse() && !xemu_chihiro_mode() &&
                    ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+            /* Not on Chihiro: there the mouse is the game's touch screen or
+             * gun, and quick taps went full screen. */
             xemu_toggle_fullscreen();
         }
 
