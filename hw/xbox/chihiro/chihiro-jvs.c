@@ -24,6 +24,7 @@
 #include "qemu/osdep.h"
 #include "qemu/timer.h"
 #include "chihiro-jvs.h"
+#include "chihiro-deckreader.h"
 #include "chihiro-driveboard-v257.h"
 #include "chihiro.h"
 #include "chihiro-cabinet.h"
@@ -166,7 +167,16 @@ static int jvs_handle_command(ChihiroJVSState *s,
         PUT(s->system_switches);
         for (int p = 0; p < players && p < JVS_MAX_PLAYERS; p++) {
             for (int b = 0; b < bytes_per && b < 2; b++) {
-                PUT(s->player_switches[p][b]);
+                uint8_t v = s->player_switches[p][b];
+                /* Quest of D's card dispenser reports on player 1's buttons
+                 * 3-6 (project_d.xbe FUN_00089aa0): 3 and 4 on, 5 and 6
+                 * off is a dispenser idle with cards in stock.
+                 * shortcut: always idle; a payout never sees a card pass,
+                 * model the sensors when the game dispenses. */
+                if (p == 0 && b == 1 && chihiro_deckreader_enabled) {
+                    v |= 0xC0;
+                }
+                PUT(v);
             }
         }
         *rpos = rp;
