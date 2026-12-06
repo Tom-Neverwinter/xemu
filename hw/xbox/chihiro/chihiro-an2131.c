@@ -33,6 +33,7 @@
 #include "chihiro-cardreader-crp1231.h"
 #include "chihiro.h"
 #include "chihiro-cardreader-hw210.h"
+#include "chihiro-touchpanel.h"
 #include "chihiro-cabinet.h"
 #include "chihiro-log.h"
 #include <string.h>
@@ -50,6 +51,9 @@ static bool sc_reader_pending(AN2131State *s)
 {
     if (s->is_qc)
         return false;
+    if (chihiro_touchpanel_enabled &&
+        touchpanel_has_response(&chihiro_touchpanel))
+        return true;
     if (chihiro_hw210_enabled && chihiro_card_reader_global &&
         (card_reader_has_response(&chihiro_card_reader_global[0]) ||
          card_reader_has_response(&chihiro_card_reader_global[1])))
@@ -507,6 +511,12 @@ static void an2131_sfr_write(Cpu8051State *cpu, uint8_t addr, uint8_t val)
         return;
     case 0x99: /* SBUF0 — UART0 TX = RS-232C card reader (slot 1) */
         cpu->sfr[addr - 0x80] = val;
+        if (!s->is_qc && chihiro_touchpanel_enabled) {
+            /* Quest of D has its touch panel here. */
+            touchpanel_write_byte(&chihiro_touchpanel, val);
+            s->card_ti_cycles[0] = s->total_cycles | 1;
+            return;
+        }
         if (!s->is_qc && chihiro_crp1231_enabled && chihiro_crp1231_global) {
             /* The Maximum Tune cabinet has its CRP-1231 here instead. */
             crp1231_receive_byte(chihiro_crp1231_global, val);
@@ -938,7 +948,8 @@ int an2131_setup_packet(AN2131State *s, const uint8_t setup[8],
     /* SC card polls (0x1A/0x1B in, 0x22/0x23 out) take long, like the 0x17
      * EEPROM read, whichever reader answers them. */
     bool need_card = !s->is_qc &&
-                     (chihiro_hw210_enabled || chihiro_crp1231_enabled) &&
+                     (chihiro_hw210_enabled || chihiro_crp1231_enabled ||
+                      chihiro_touchpanel_enabled) &&
                      (((setup[1] == 0x1A || setup[1] == 0x1B) && is_in) ||
                       setup[1] == 0x22 || setup[1] == 0x23);
 
@@ -1261,6 +1272,29 @@ static void card_rx_deliver_ch(AN2131State *s, int slot,
     }
 }
 
+/* The Quest of D touch panel on the RS-232C line: card_rx_deliver_ch's
+ * pacing, one byte at a time. */
+static void touch_rx_deliver(AN2131State *s)
+{
+    TouchPanelState *t = &chihiro_touchpanel;
+
+    if (!touchpanel_has_response(t)) {
+        s->card_resp_cycles[0] = 0;
+        return;
+    }
+    if (s->card_resp_cycles[0] == 0)
+        s->card_resp_cycles[0] = s->total_cycles;
+    if (s->total_cycles - s->card_resp_cycles[0] < CARD_BYTE_CYCLES)
+        return;
+    if (s->cpu.sfr[0x98 - 0x80] & 0x01)
+        return;                                     /* RI set: previous byte unread */
+    uint8_t b;
+    if (touchpanel_read(t, &b, 1) == 1) {
+        s->card_resp_cycles[0] = s->total_cycles;
+        sc_uart_post_rx(s, 0x99, 0x98, b);
+    }
+}
+
 /* The CRP-1231 on the RS-232C line: same wire, framing and pacing as
  * card_rx_deliver_ch. */
 static void crp1231_rx_deliver(AN2131State *s)
@@ -1294,7 +1328,9 @@ static void card_rx_deliver(AN2131State *s)
     if (s->is_qc)
         return;
     bool mt = chihiro_crp1231_enabled;
-    if (!mt && (!chihiro_hw210_enabled || !chihiro_card_reader_global))
+    bool tp = chihiro_touchpanel_enabled;
+    bool hw = chihiro_hw210_enabled && chihiro_card_reader_global;
+    if (!mt && !tp && !hw)
         return;
     /* Deferred TX-complete: raise TI CARD_TI_CYCLES after the SBUF write,
      * as the silicon raises it once the byte is out. */
@@ -1317,8 +1353,12 @@ static void card_rx_deliver(AN2131State *s)
         crp1231_rx_deliver(s);
         return;
     }
-    card_rx_deliver_ch(s, 1, 0x99, 0x98, 0);   /* RS-232C: SBUF0/SCON0 */
-    card_rx_deliver_ch(s, 0, 0xC1, 0xC0, 1);   /* MIDI:    SBUF1/SCON1 */
+    if (tp)
+        touch_rx_deliver(s);                    /* RS-232C: SBUF0/SCON0 */
+    else if (hw)
+        card_rx_deliver_ch(s, 1, 0x99, 0x98, 0);
+    if (hw)
+        card_rx_deliver_ch(s, 0, 0xC1, 0xC0, 1);   /* MIDI: SBUF1/SCON1 */
 }
 
 /* ── The main loop at rest ─────────────────────────────────────────── */

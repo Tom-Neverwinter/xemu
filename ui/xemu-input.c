@@ -43,6 +43,7 @@
 #include "hw/xbox/chihiro/chihiro-driveboard-sega838.h"
 #include "hw/xbox/chihiro/chihiro-driveboard-v257.h"
 #include "hw/xbox/chihiro/chihiro-cardreader-hw210.h"
+#include "hw/xbox/chihiro/chihiro-touchpanel.h"
 
 extern SDL_Window *m_window;
 extern int viewport_coords[4];
@@ -1116,7 +1117,8 @@ static bool player_aim(int player, float *nx, float *ny)
     int drawW, drawH;
 
     SDL_GetWindowSizeInPixels(m_window, &drawW, &drawH);
-    switch (chihiro_aim_source(player, &id)) {
+    /* player -1: the system mouse, whatever the gun settings say */
+    switch (player < 0 ? AIM_MOUSE : chihiro_aim_source(player, &id)) {
     case AIM_MOUSE: {
         float fx, fy;
         int winW, winH;
@@ -1956,6 +1958,15 @@ void xemu_input_update_controllers(void)
     /* Before the force feedback: a drive board that reads the wheel works
      * from where it is this frame, not the last. */
     xemu_input_update_jvs();
+    /* CHIHIRO: the Quest of D touch panel follows the system mouse; the left
+     * button is the finger. shortcut: clicks on xemu's own menus touch the
+     * panel too; filter on ImGui's mouse capture if that gets in the way. */
+    float tx = -1, ty = -1;
+    bool on = player_aim(-1, &tx, &ty);
+    chihiro_touch_nx = tx;
+    chihiro_touch_ny = ty;
+    chihiro_touch_down = on && (SDL_GetMouseState(NULL, NULL) &
+                                SDL_BUTTON_MASK(SDL_BUTTON_LEFT));
 
     // Chihiro drive-board force feedback goes to the device that steers:
     // wheel haptics if it has them, gamepad rumble otherwise. With a drive

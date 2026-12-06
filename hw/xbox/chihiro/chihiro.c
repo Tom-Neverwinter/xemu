@@ -48,6 +48,7 @@
 #include "exec/watchpoint.h"
 #include "chihiro-jvs.h"
 #include "chihiro-cardreader-hw210.h"
+#include "chihiro-touchpanel.h"
 #include "chihiro-cardreader-crp1231.h"
 #include "chihiro-driveboard-v257.h"
 #include "chihiro-netboard.h"
@@ -1470,6 +1471,10 @@ static void chihiro_diag_timer_cb(void *opaque)
             v257_tick(chihiro_v257_global);
         if (chihiro_hw210_enabled)
             chihiro_card_reader_tick();
+        /* Quest of D's touch panel, on the RS-232C line, needs no setting. */
+        chihiro_touchpanel_enabled = chihiro_cabinet_is("project_d");
+        if (chihiro_touchpanel_enabled)
+            touchpanel_tick(&chihiro_touchpanel);
         chihiro_backup_tick();
         timer_mod(s->diag_timer, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 16);
         return;

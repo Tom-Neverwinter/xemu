@@ -12,6 +12,7 @@ specific_ss.add(files(
 	'chihiro-netboard.c',
 	'chihiro-pic.c',
 	'chihiro-spd.c',
+	'chihiro-touchpanel.c',
 	'chihiro-usb.c',
 	'chihiro-v850.c',
 	'chihiro.c',
