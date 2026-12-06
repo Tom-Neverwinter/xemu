@@ -19,9 +19,11 @@
  * The deck is the player's file <data>/questofd/deck.txt, one card number
  * a line, written by the angel-rs launcher. The dispenser that pays cards
  * out reports on player 1's buttons 3-6 (FUN_00089aa0): 3 and 4 on is idle
- * with stock; 3 off while 4 is on is a card in the exit. The game runs its
- * motor on output bank 0 bit 5 (its output 2, FUN_000918b0) until it sees
- * a card leave (FUN_00089f10). Each card paid is drawn from the game's
+ * with stock; 3 off while 4 is on is a card in the exit. The game starts
+ * its motor on output bank 0 bit 5 (its output 2, FUN_000918b0), sometimes
+ * for one 30 ms pulse (test mode's DISPENSER PAYOUT), and waits for a card
+ * to pass the exit (FUN_00089f10): so each pulse runs one whole card cycle,
+ * and a motor held on keeps cycling. Each card paid is drawn from the game's
  * card list <data>/questofd/cards.txt and added to owned.txt.
  */
 #include "qemu/osdep.h"
@@ -171,26 +173,36 @@ static void dispenser_pay_card(void)
 
 uint8_t dispenser_switches(uint8_t outputs)
 {
-    static int64_t motor_since = -1;
-    static int64_t paid;
+    static int64_t cycle_start = -1;   /* the card cycle under way, or -1 */
+    static bool motor_was_on, paid;
     int64_t now = qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL);
+    bool motor = outputs & 0x20;
 
-    if (!(outputs & 0x20)) {
-        motor_since = -1;
+    if (motor && !motor_was_on && cycle_start < 0) {
+        cycle_start = now;           /* a pulse starts one card */
+        paid = false;
+        CHIHIRO_LOGF(CARD, "dispenser: motor on
+");
+    }
+    motor_was_on = motor;
+    if (cycle_start < 0) {
         return 0xC0;                 /* idle, cards in stock */
     }
-    if (motor_since < 0) {
-        motor_since = now;
-        paid = 0;
-        CHIHIRO_LOGF(CARD, "dispenser: motor on\n");
+    int64_t at = now - cycle_start;
+    if (at >= DISPENSER_CYCLE_MS) {
+        if (!motor) {
+            cycle_start = -1;        /* the card is out; back to idle */
+            return 0xC0;
+        }
+        cycle_start = now;           /* still running: the next card */
+        paid = false;
+        at = 0;
     }
-    int64_t t = now - motor_since, turn = t / DISPENSER_CYCLE_MS;
-    int64_t at = t % DISPENSER_CYCLE_MS;
     if (at < DISPENSER_EXIT_MS || at >= DISPENSER_LEAVE_MS) {
         return 0xC0;
     }
-    if (paid <= turn) {
-        paid = turn + 1;
+    if (!paid) {
+        paid = true;
         dispenser_pay_card();
     }
     return 0x40;                     /* button 3 off: a card in the exit */
